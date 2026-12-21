@@ -88,26 +88,31 @@ floating spacer tube, so the carrier prints flat on its ring back.)
 
 ## Assembly
 
-1. Put side gear A in the carrier, slide the spiders onto the cross pin, lay
-   the pin in the carrier's groove and screw on the two pin caps.
-2. Slide the hub spacer into the carrier's end-wall bore (from the back, against
-   side gear A) and lay the spacer in upright A's cradle.
-3. Slide the pinion hub onto the drive rod, hex first, push the pinion onto
-   its hex (rod end 1.5 mm short of the pinion tip), lay the rod in the two drive posts, slide the drive collar on against
-   the rear post, push the pinion into mesh and tighten the pinion and collar
-   pinch bolts (the pinion hub and the collar keep the rod from sliding either
-   way). Slide the hand wheel on flush with the rod end and tighten it.
-4. Push sleeve A through the carrier hub into side gear A. Put the thrust
-   washer, then side gear B, on sleeve B's hex and lay it in upright B, in mesh
-   with the spiders (the washer sits between the upright and the gear).
-5. Slide each output rod through its sleeve until it stops short of the cross
-   pin, lay it in its post, slide the output wheel on flush with the rod end
-   and tighten the sleeve and wheel pinch bolts. Slide a stop collar onto each
-   output rod before laying it in its post, push it against the post's inner
-   face and tighten it: it stops the rod and sleeve being pulled outward.
-6. Press the six stand caps onto their pegs (the cross-pin caps are the only
-   screwed caps). Optionally, once everything turns freely, glue them: a small
-   drop of superglue in each peg hole, none in the bearing bores.
+1. Put side gear A into the carrier (ring-gear side). Slide the spider gears
+   onto the cross pin, lay the pin in the carrier's groove and screw on the two
+   cross-pin caps (2 screws each).
+2. Build the whole output shaft line in your hand before it goes on the base.
+   Slide the hub spacer into the carrier's back bore, against the side gear,
+   and push axle sleeve A through it into the side gear. Put the thrust washer
+   and then the second side gear onto axle sleeve B's hex and put the gear in
+   mesh with the spiders. Slide each output rod through its sleeve until it
+   stops short of the cross pin and tighten the sleeve pinch bolts. Slide a
+   stop collar onto each rod (loose), then the output wheels onto the rod ends,
+   flush, and tighten them.
+3. Lower the shaft line onto the base: the hub spacer into upright A, sleeve B
+   into upright B (washer between the upright and the gear), the rods into
+   their posts. Push each stop collar against its post's inner face and
+   tighten it.
+4. Build the drive shaft in your hand: pinion hub onto the drive rod, hex
+   first, pinion onto its hex (the rod end sits 1.5 mm short of the pinion
+   tip), drive collar on loose, hand wheel on the rod end, flush, tightened.
+   Lay it in the two drive posts with the collar behind the rear post, push the
+   pinion into mesh with the ring gear and tighten the pinion-hub and collar
+   pinch bolts against the posts.
+5. Press the six stand caps onto their pegs (the cross-pin caps are the only
+   screwed caps). Optionally, once everything turns freely, lift each cap,
+   put a small drop of superglue in each peg hole (not in the bearing bores)
+   and press it back down. Glued caps can't come off again.
 
 ## 3D viewer
 
