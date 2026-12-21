@@ -4,8 +4,12 @@
 #ui label{display:flex;align-items:center;gap:6px;margin:4px 0}
 #ui input[type=range]{width:140px}
 #ui hr{border:0;border-top:1px solid #ccc;margin:6px 0}
+#uihead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#uitog{border:0;background:#e4e8ec;border-radius:5px;padding:2px 8px;cursor:pointer;font:12px system-ui,sans-serif;color:#333}
+#uitog:hover{background:#d3d9df}
+#ui.collapsed #uibody{display:none}
 #rpm{font:12px ui-monospace,monospace;color:#333;white-space:pre;margin-top:4px}</style></head><body>
-<div id="ui"><b>Open differential</b>
+<div id="ui"><div id="uihead"><b>Open differential</b><button id="uitog" title="Hide/show controls (H)">Hide</button></div><div id="uibody">
 <label><input type="checkbox" id="spin" checked> Rotate view</label>
 <label><input type="checkbox" id="showB" checked> Show cross-pin caps</label>
 <label><input type="checkbox" id="stand" checked> Show base &amp; caps</label>
@@ -21,7 +25,7 @@
 <label><input type="checkbox" id="sunlock"> Lock sun to camera</label>
 <label>Explode <input type="range" id="explode" min="0" max="100" value="0"></label>
 <label><input type="checkbox" id="anim"> Animate explode</label>
-<div style="color:#555">A = ring-gear side (+X), B = the other side.<br>Hand wheel turns the 8 mm aluminium drive shaft.<br>Drag to orbit, scroll to zoom</div></div>
+<div style="color:#555">A = ring-gear side (+X), B = the other side.<br>Hand wheel turns the 8 mm aluminium drive shaft.<br>Drag to orbit, scroll to zoom. H hides the controls.</div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -153,6 +157,11 @@ function drive(dt){
 
 // ---- controls (URL options: ?still &sun=<deg> &el=<deg> &lock &explode=<0-100> &anim &stop &bias=<-100..100>) ----
 const q=new URLSearchParams(location.search);
+{const ui=document.getElementById('ui'),tog=document.getElementById('uitog');
+ const set=c=>{ui.classList.toggle('collapsed',c);tog.textContent=c?'Controls':'Hide';};
+ tog.onclick=()=>set(!ui.classList.contains('collapsed'));
+ addEventListener('keydown',e=>{if((e.key==='h'||e.key==='H')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.target.tagName!=='INPUT')set(!ui.classList.contains('collapsed'));});
+ if(q.has('hide'))set(true);}
 const ang=document.getElementById('sunang'), el=document.getElementById('sunel');
 const lock=document.getElementById('sunlock');
 const ex=document.getElementById('explode'), anim=document.getElementById('anim');

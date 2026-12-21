@@ -183,5 +183,6 @@ python tools/make_viewer.py "$TEMP/diff_view" --parts side_a,side_b
 - The Claude browser pane blocks file URLs: serve the folder with
   `python -m http.server 8767 --directory <dir>` (the `differential` config in
   `tesseract/.claude/launch.json`) and open `http://localhost:8767/view.html`.
-- URL options: `?still`, `&stop`, `&bias=<-100..100>`, `&sun=`, `&el=`, `&lock`,
+- The control panel collapses to its title bar (Hide/Controls button or the H key).
+- URL options: `?hide` (start collapsed), `?still`, `&stop`, `&bias=<-100..100>`, `&sun=`, `&el=`, `&lock`,
   `&explode=<0-100>`, `&anim`.
