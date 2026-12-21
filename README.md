@@ -83,6 +83,8 @@ floating spacer tube, so the carrier prints flat on its ring back.)
 ### Optional
 
 - A little grease on the gear teeth and the cross pin.
+- Superglue (cyanoacrylate) to fix the six stand caps for good: a small drop
+  in each peg hole, kept out of the bearing bores. Glued caps can't come off.
 
 ## Assembly
 
@@ -104,7 +106,8 @@ floating spacer tube, so the carrier prints flat on its ring back.)
    output rod before laying it in its post, push it against the post's inner
    face and tighten it: it stops the rod and sleeve being pulled outward.
 6. Press the six stand caps onto their pegs (the cross-pin caps are the only
-   screwed caps).
+   screwed caps). Optionally, once everything turns freely, glue them: a small
+   drop of superglue in each peg hole, none in the bearing bores.
 
 ## 3D viewer
 

@@ -125,7 +125,7 @@ plates, `assembly`, `exploded`). STLs are exported only on request.
   The cross-pin caps have no pegs: the pin in the two groove halves locates
   them across, and there is no room for a peg with 1.2 mm walls between the
   screws, the groove and the boss edges. Risk to watch: cap A takes the
-  ring's vertical mesh load in one crank direction and only the pegs hold it. No ball bearings: the rods don't fit
+  ring's vertical mesh load in one crank direction and only the pegs hold it. Optional superglue in the peg holes (user asked) fixes the stand caps for good. No ball bearings: the rods don't fit
   the user's 8x16x5 bearings, so all bearings are printed.
 - `placed(name)` puts each part in its assembled position. `assembly()` and the
   viewer both use it, so they always agree.
