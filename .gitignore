@@ -1,6 +1,7 @@
 # Generated exports - rebuild from differential.scad
 *.stl
 *.zip
+*.xlsx
 view.html
 diff_view/
 
