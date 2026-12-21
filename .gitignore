@@ -10,3 +10,4 @@ diff_view/
 *.bak
 *~
 __pycache__/
+*.mp4
