@@ -33,7 +33,10 @@ plates, `assembly`, `exploded`). STLs are exported only on request.
   slicers merge nearly-equal vertices, so hairline slivers become
   non-manifold. Check exports with a tolerant weld (0.0001 and 0.001 mm; plate 1
   is clean at both). Sources fixed in `bevel_skirt`: tooth-extension walls on
-  the tooth flanks (outline shrunk 0.05 mm), skirt pieces starting 0.01 mm below
+  the tooth flanks (outline shrunk 0.1 mm: 0.05 was clean until BOSL2 Dec
+  2026 changed the tooth mesh and left one sliver per tooth near the tip, 0.3 mm
+  above the back cone, where the flank narrows inside the fill's top; 0.08 is
+  the least that is clean), skirt pieces starting 0.01 mm below
   the back face (now exactly at it), and the core circle 0.07 mm from the
   skirt's start circle (core kept 0.2 mm inside r0).
 - Printability details (plate report = split each plate STL into parts, check
@@ -96,7 +99,10 @@ plates, `assembly`, `exploded`). STLs are exported only on request.
   the tooth roots. The gaps between teeth stay open: the mating gear's tooth
   ends dip ~0.8 mm behind the back cone there, and filling under the gaps
   sealed off tunnels inside the gear (genus jumped). Meshing checked incl. the
-  pinion turned 5/9/16/23 deg and a spider against a turned side gear.
+  pinion turned 5/9/16/23 deg and a spider against a turned side gear. Rotated
+  pinion check: `up(H) yrot(a) down(H) placed("pinion")` against
+  `up(H) xrot(a*13/40) down(H) placed("carrier")` must be empty; with
+  xrot(-a*13/40) (wrong way) it must overlap, which proves the test works.
   Gotchas: the heel tips sit ABOVE the pitch base (+m sin d), the back cone
   rises outward; the (r,z) outline below the back cone must start where the
   cone crosses the bottom (through [0, -rp tan d] it self-crosses and loses the

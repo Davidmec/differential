@@ -259,10 +259,14 @@ module bevel_skirt(m, teeth, mate, bottom, hub_r=0) {
     children();
     intersection() {
         // the teeth (and core) as seen at their outer ends, extruded down to the back
-        // face. Shrunk 0.05 mm: walls that lie exactly on the tooth flanks fuse into
-        // hairline slivers, which slicers report as non-manifold edges.
+        // face. Shrunk 0.1 mm: walls on or near the tooth flanks fuse into hairline
+        // slivers, which slicers report as non-manifold edges. 0.05 was enough until
+        // BOSL2 (Dec 2026) changed the tooth mesh: near the tip the flank then
+        // narrows inside the fill's top (0.3 mm into the teeth) and left one sliver
+        // per tooth. 0.08 is the least that is clean; the 0.1 mm ledge left on each
+        // flank is far narrower than an extrusion line.
         down(bottom) linear_extrude(bottom + ztip + 0.01)
-            offset(delta=-0.05) projection() intersection() {
+            offset(delta=-0.1) projection() intersection() {
                 children();
                 down(1.25 * m * sin(d) + 0.2) cyl(r=tip + 1, h=(2.25 * m * sin(d) + 0.2), anchor=BOTTOM);
             }
