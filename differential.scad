@@ -808,6 +808,13 @@ module plate_stand() {
     for (i = [0, 1]) translate([62 + i*30, -88, 0]) post_cap();
     for (i = [0, 1]) translate([62 + i*30, -110, 0]) zrot(90) axle_cap();
 }
+// reprint of the plate-1 parts that failed (small footprints came loose)
+module plate_reprint() {
+    pinion();
+    translate([35, 0, 0]) pinion_hub();
+    translate([0, 35, 0]) hub_spacer();
+    translate([35, 35, 0]) thrust_washer();
+}
 module side_gear_print()   up(side_bottom) side_gear();
 module spider_print()      up(spider_bottom) spider_gear();
 
@@ -815,6 +822,7 @@ if (part == "assembly")      assembly(0);
 else if (part == "exploded") assembly(25);
 else if (part == "plate")    plate();
 else if (part == "plate_stand") plate_stand();
+else if (part == "plate_reprint") plate_reprint();
 else if (part == "carrier")      carrier();
 else if (part == "pin_cap")      pin_cap();
 else if (part == "hub_spacer")   hub_spacer();
