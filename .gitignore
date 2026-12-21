@@ -1,0 +1,9 @@
+# Generated exports - rebuild from differential.scad
+*.stl
+view.html
+diff_view/
+
+# OpenSCAD / editor leftovers
+*.bak
+*~
+__pycache__/

@@ -1,0 +1,186 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Differential viewer</title>
+<style>html,body{margin:0;height:100%;background:#d9e2ea;overflow:hidden;font:13px system-ui,sans-serif}
+#ui{position:fixed;left:10px;top:10px;background:rgba(255,255,255,.9);padding:8px 10px;border-radius:8px;color:#222;max-width:300px}
+#ui label{display:flex;align-items:center;gap:6px;margin:4px 0}
+#ui input[type=range]{width:140px}
+#ui hr{border:0;border-top:1px solid #ccc;margin:6px 0}
+#rpm{font:12px ui-monospace,monospace;color:#333;white-space:pre;margin-top:4px}</style></head><body>
+<div id="ui"><b>Open differential</b>
+<label><input type="checkbox" id="spin" checked> Rotate view</label>
+<label><input type="checkbox" id="showB" checked> Show cross-pin caps</label>
+<label><input type="checkbox" id="stand" checked> Show base &amp; caps</label>
+<hr><b>Drive</b>
+<label><input type="checkbox" id="run" checked> Run</label>
+<label>Crank <input type="range" id="crank" min="-60" max="60" value="20"> <span id="crankV"></span></label>
+<label>Hold A <input type="range" id="bias" min="-100" max="100" value="0"> Hold B</label>
+<label><input type="checkbox" id="holdC"> Hold carrier, spin outputs</label>
+<div id="rpm"></div>
+<hr>
+<label><span id="angLbl">Sun direction</span> <input type="range" id="sunang" min="0" max="359" value="200"></label>
+<label><span id="elLbl">Sun height</span> <input type="range" id="sunel" min="0" max="359" value="50"></label>
+<label><input type="checkbox" id="sunlock"> Lock sun to camera</label>
+<label>Explode <input type="range" id="explode" min="0" max="100" value="0"></label>
+<label><input type="checkbox" id="anim"> Animate explode</label>
+<div style="color:#555">A = ring-gear side (+X), B = the other side.<br>Hand wheel turns the 8 mm aluminium drive shaft.<br>Drag to orbit, scroll to zoom</div></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const data=__DATA__;
+const P=__PARAMS__;   // H, ring, pinion, side, spider, sideR (from differential.scad)
+const r=new THREE.WebGLRenderer({antialias:true});
+r.setPixelRatio(devicePixelRatio); r.shadowMap.enabled=true; r.shadowMap.type=THREE.PCFSoftShadowMap;
+r.outputEncoding=THREE.sRGBEncoding; document.body.appendChild(r.domElement);
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0xd9e2ea);
+const cam=new THREE.PerspectiveCamera(32,1,5,5000); cam.up.set(0,0,1);
+const ctl=new THREE.OrbitControls(cam,r.domElement); ctl.target.set(0,-45,40);
+ctl.enableDamping=true; ctl.autoRotate=true; ctl.autoRotateSpeed=1.2;
+scene.add(new THREE.HemisphereLight(0xe8f0ff,0x5a5040,0.35));
+const sun=new THREE.DirectionalLight(0xfff1d6,1.0);
+sun.castShadow=true; sun.shadow.mapSize.set(4096,4096); const sc=sun.shadow.camera;
+sc.left=-220;sc.right=220;sc.top=220;sc.bottom=-220;sc.near=10;sc.far=2000; sun.shadow.bias=-0.0004;
+sun.target.position.copy(ctl.target); scene.add(sun); scene.add(sun.target);
+
+// Sun: direction (around) and height, each 0-359 degrees (height goes over the top and under).
+// Unlocked: world terms (0 = +X side). Locked: relative to the view, following the camera.
+const SUN_R=700;
+function sunFrame(){
+  if(!lock.checked) return [new THREE.Vector3(1,0,0), new THREE.Vector3(0,1,0), new THREE.Vector3(0,0,1)];
+  const q=cam.quaternion;
+  return [new THREE.Vector3(0,0,1).applyQuaternion(q), new THREE.Vector3(1,0,0).applyQuaternion(q),
+          new THREE.Vector3(0,1,0).applyQuaternion(q)];
+}
+function sunDir(){
+  const a=+ang.value*Math.PI/180, e=+el.value*Math.PI/180, [f1,f2,f3]=sunFrame();
+  return f1.multiplyScalar(Math.cos(e)*Math.cos(a)).add(f2.multiplyScalar(Math.cos(e)*Math.sin(a)))
+           .add(f3.multiplyScalar(Math.sin(e)));
+}
+function placeSun(){ sun.position.copy(sun.target.position).addScaledVector(sunDir(),SUN_R); }
+function setSliders(d){
+  const [f1,f2,f3]=sunFrame(), c1=d.dot(f1), c2=d.dot(f2), c3=Math.max(-1,Math.min(1,d.dot(f3)));
+  const deg=x=>((Math.round(x*180/Math.PI)%360)+360)%360;
+  ang.value=deg(Math.atan2(c2,c1)); el.value=deg(Math.asin(c3));
+}
+
+// ---- rotating groups: each turns about +X through its pivot ----
+// carrier: carrier halves, cross pin and the two spider spin-groups
+// sideA / sideB: side gear + output shaft;  pinion: drive shaft, turns about +Y
+// through the carrier centre;  stat: base + caps
+function group(parent,pos){const g=new THREE.Group(); g.position.copy(pos); parent.add(g); return g;}
+const C0=new THREE.Vector3(0,0,P.H);
+const G={carrier:group(scene,C0), sideA:group(scene,C0), sideB:group(scene,C0),
+         pinion:group(scene,C0), stat:group(scene,new THREE.Vector3())};
+G.spTop=group(G.carrier,new THREE.Vector3()); G.spBot=group(G.carrier,new THREE.Vector3());
+
+const loader=new THREE.STLLoader(); const parts={};
+// explode: mm at full explode, in the part's group frame
+// Explode, in two stages (mm at full explode, in each part's group frame).
+// Stage 1: the base drops away and every bearing cap lifts off.
+// Stage 2: the pin caps slide out along the cross pin (top up, bottom down), the
+// pin and spiders follow; each shaft line comes apart the way it would by hand:
+// wheels slide off the rod ends, rods pull out of the sleeves / pinion, sleeves
+// pull out of the carrier hub and side gear B, the pinion backs off the ring.
+// Side gear A is too big for the carrier hub, so it stays put and the whole A
+// side (carrier + ring gear, sleeve A, rod A, wheel A) pulls off it in +X.
+const STAGE1=0.35;
+const EX={base:[0,0,-70,1], cap_a:[0,0,60,1], cap_b:[0,0,60,1], post_cap_front:[0,0,60,1],
+          post_cap_rear:[0,0,60,1], axle_cap_a:[0,0,60,1], axle_cap_b:[0,0,60,1],
+          pin_cap_top:[0,0,25,2], pin_cap_bottom:[0,0,-25,2], cross_pin:[0,0,80,2],
+          spider_top:[0,0,18,2], spider_bottom:[0,0,-18,2],
+          carrier:[45,0,0,2], hub_spacer:[56,0,0,2], sleeve_a:[85,0,0,2], stop_collar_a:[87,0,0,2], rod_a:[140,0,0,2], wheel_a:[165,0,0,2],
+          side_b:[-6,0,0,2], sleeve_b:[-40,0,0,2], thrust_washer:[-20,0,0,2], stop_collar_b:[-40,0,0,2], rod_b:[-100,0,0,2], wheel_b:[-120,0,0,2],
+          pinion:[0,-15,0,2], pinion_hub:[0,-45,0,2], drive_rod:[0,-70,0,2], hand_wheel:[0,-105,0,2],
+          drive_collar:[0,-125,0,2]};   // collar ends up between the rod end and the hand wheel
+function add(name,parent,color,metal=0){
+  if(!data[name]) return;
+  const bin=atob(data[name]);const buf=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);
+  const g=loader.parse(buf.buffer); g.computeVertexNormals();
+  const pivot=new THREE.Vector3(); parent.getWorldPosition(pivot);
+  g.translate(-pivot.x,-pivot.y,-pivot.z);
+  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color,roughness:0.6,metalness:metal}));
+  m.castShadow=true; m.receiveShadow=true; parent.add(m);
+  const e=EX[name]||[0,0,0,2]; parts[name]={mesh:m, ex:new THREE.Vector3(e[0],e[1],e[2]), stage:e[3]};
+}
+scene.updateMatrixWorld(true);
+add('carrier',G.carrier,0x3f7fbf); add('hub_spacer',G.carrier,0x5f8fc8);
+add('pin_cap_top',G.carrier,0x9fc0e0); add('pin_cap_bottom',G.carrier,0x9fc0e0);
+add('cross_pin',G.carrier,0xc0c4c8,0.6);
+add('spider_top',G.spTop,0xe8c020); add('spider_bottom',G.spBot,0xe8c020);
+add('side_a',G.sideA,0xf08a20); add('sleeve_a',G.sideA,0xf0a050); add('rod_a',G.sideA,0xc8ccd0,0.7); add('wheel_a',G.sideA,0x2f8f3f); add('stop_collar_a',G.sideA,0xc0302a);
+add('side_b',G.sideB,0xf08a20); add('sleeve_b',G.sideB,0xf0a050); add('thrust_washer',G.sideB,0xd08030); add('rod_b',G.sideB,0xc8ccd0,0.7); add('wheel_b',G.sideB,0x2f8f3f); add('stop_collar_b',G.sideB,0xc0302a);
+add('drive_rod',G.pinion,0xc8ccd0,0.7); add('pinion',G.pinion,0xc0302a); add('pinion_hub',G.pinion,0xa82822); add('hand_wheel',G.pinion,0xc0302a); add('drive_collar',G.pinion,0xc0302a);
+add('base',G.stat,0x6a6e74);
+for(const k of ['cap_a','cap_b','post_cap_front','post_cap_rear','axle_cap_a','axle_cap_b']) add(k,G.stat,0x8a8e94);
+
+function explode(t){
+  const f1=Math.min(1,t/STAGE1), f2=Math.max(0,(t-STAGE1)/(1-STAGE1));
+  for(const k in parts){ const P=parts[k]; P.mesh.position.copy(P.ex).multiplyScalar(P.stage==1?f1:f2); }
+  ground.position.z=zmin-0.3+(parts.base?parts.base.mesh.position.z:0);   // the floor goes down with the base
+}
+
+let zmin=0; if(parts.base){parts.base.mesh.geometry.computeBoundingBox(); zmin=parts.base.mesh.geometry.boundingBox.min.z;}
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(4000,4000),new THREE.MeshStandardMaterial({color:0xb8bcc0,roughness:1}));
+ground.position.z=zmin-0.3; ground.receiveShadow=true; scene.add(ground);
+function resize(){const W=innerWidth,H=innerHeight;
+ if(!(W>0&&H>0)) return;      // the pane can load at zero size; wait for a real one
+ r.setSize(W,H); cam.aspect=W/H; cam.updateProjectionMatrix();
+ const d=560*Math.max(1,0.95/(W/H)); if(!resize.done){cam.position.set(-d*0.6,-d*0.77-45,d*0.6+40); resize.done=true;}}
+addEventListener('resize',resize); resize();
+
+// ---- drive kinematics ----
+// Hand wheel speed w (rpm), drive shaft about +Y. Carrier (ring) = +w*pinion/ring. Bias s: A = c(1+s), B = c(1-s)
+// (s=-1 holds A, s=+1 holds B). Spiders spin on the pin at -/+ (side/spider)*(A - carrier).
+// "Hold carrier": carrier and hand wheel stopped, A and B counter-rotate.
+const ang_={p:0,c:0,a:0,b:0,s:0};
+function speeds(){
+  const w=+crank.value, k=P.pinion/P.ring;
+  if(holdC.checked){ return {p:0,c:0,a:w*k,b:-w*k}; }
+  const c=w*k, s=+bias.value/100;
+  return {p:w,c,a:c*(1+s),b:c*(1-s)};
+}
+function drive(dt){
+  const v=speeds(), rad=Math.PI/30;           // rpm -> rad/s
+  ang_.p+=v.p*rad*dt; ang_.c+=v.c*rad*dt; ang_.a+=v.a*rad*dt; ang_.b+=v.b*rad*dt;
+  ang_.s=ang_.a-ang_.c;                         // side A relative to the carrier
+  G.pinion.rotation.y=ang_.p; G.carrier.rotation.x=ang_.c; G.sideA.rotation.x=ang_.a; G.sideB.rotation.x=ang_.b;
+  const sr=P.side/P.spider;
+  G.spTop.rotation.z=-sr*ang_.s; G.spBot.rotation.z=sr*ang_.s;
+  const f=x=>(x>=0?' ':'')+x.toFixed(1);
+  document.getElementById('rpm').textContent=
+    `hand wheel ${f(v.p)} rpm\ncarrier    ${f(v.c)} rpm\noutput A   ${f(v.a)} rpm\noutput B   ${f(v.b)} rpm`;
+  document.getElementById('crankV').textContent=crank.value;
+}
+
+// ---- controls (URL options: ?still &sun=<deg> &el=<deg> &lock &explode=<0-100> &anim &stop &bias=<-100..100>) ----
+const q=new URLSearchParams(location.search);
+const ang=document.getElementById('sunang'), el=document.getElementById('sunel');
+const lock=document.getElementById('sunlock');
+const ex=document.getElementById('explode'), anim=document.getElementById('anim');
+const crank=document.getElementById('crank'), bias=document.getElementById('bias');
+const holdC=document.getElementById('holdC'), run=document.getElementById('run');
+if(q.get('sun'))ang.value=q.get('sun'); if(q.get('el'))el.value=q.get('el');
+if(q.get('explode'))ex.value=q.get('explode'); if(q.has('anim'))anim.checked=true;
+if(q.has('lock'))lock.checked=true; if(q.has('stop'))run.checked=false; if(q.get('bias'))bias.value=q.get('bias');
+function sunLabels(){
+  document.getElementById('angLbl').textContent=lock.checked?'Sun direction (view)':'Sun direction';
+  document.getElementById('elLbl').textContent=lock.checked?'Sun height (view)':'Sun height';
+}
+lock.onchange=()=>{ const d=sun.position.clone().sub(sun.target.position).normalize(); sunLabels(); setSliders(d); placeSun(); };
+sunLabels(); placeSun(); ang.oninput=placeSun; el.oninput=placeSun;
+explode(+ex.value/100); ex.oninput=()=>{anim.checked=false; explode(+ex.value/100);};
+const spin=document.getElementById('spin'); if(q.has('still'))spin.checked=false;
+spin.onchange=()=>ctl.autoRotate=spin.checked; ctl.autoRotate=spin.checked;
+document.getElementById('showB').onchange=e=>{parts.pin_cap_top.mesh.visible=parts.pin_cap_bottom.mesh.visible=e.target.checked;};
+document.getElementById('stand').onchange=e=>G.stat.visible=e.target.checked;
+let t0=performance.now(), last=performance.now();
+anim.onchange=()=>{t0=performance.now()-Math.acos(1-2*(+ex.value/100))*1000*3/Math.PI;};
+drive(0);
+(function loop(now){
+  requestAnimationFrame(loop);
+  const dt=Math.min(0.1,(now-last)/1000); last=now;
+  if(run.checked) drive(dt); else drive(0);
+  if(anim.checked){ const t=(1-Math.cos((now-t0)/3000*Math.PI))/2; ex.value=Math.round(t*100); explode(t); }
+  ctl.update(); if(lock.checked) placeSun(); r.render(scene,cam);
+})(performance.now());
+document.title='ready';
+</script></body></html>
