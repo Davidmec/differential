@@ -27,7 +27,6 @@
 <label><input type="checkbox" id="anim"> Animate explode</label>
 <div style="color:#555">A = ring-gear side (+X), B = the other side.<br>Hand wheel turns the 8 mm aluminium drive shaft.<br>Drag to orbit, scroll to zoom. H hides the controls.</div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script>
 const data=__DATA__;
@@ -76,7 +75,7 @@ const G={carrier:group(scene,C0), sideA:group(scene,C0), sideB:group(scene,C0),
          pinion:group(scene,C0), stat:group(scene,new THREE.Vector3())};
 G.spTop=group(G.carrier,new THREE.Vector3()); G.spBot=group(G.carrier,new THREE.Vector3());
 
-const loader=new THREE.STLLoader(); const parts={};
+const parts={};
 // explode: mm at full explode, in the part's group frame
 // Explode, in two stages (mm at full explode, in each part's group frame).
 // Stage 1: the base drops away and every bearing cap lifts off.
@@ -98,7 +97,13 @@ const EX={base:[0,0,-70,1], cap_a:[0,0,60,1], cap_b:[0,0,60,1], post_cap_front:[
 function add(name,parent,color,metal=0){
   if(!data[name]) return;
   const bin=atob(data[name]);const buf=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);
-  const g=loader.parse(buf.buffer); g.computeVertexNormals();
+  // compact mesh (tools/make_viewer.py): origin, counts, uint16 coords on a 0.01 mm grid, then indices
+  const dv=new DataView(buf.buffer),ox=dv.getFloat32(0,true),oy=dv.getFloat32(4,true),oz=dv.getFloat32(8,true);
+  const nv=dv.getUint32(12,true),nt=dv.getUint32(16,true),q=new Uint16Array(buf.buffer.slice(20,20+6*nv));
+  const pos=new Float32Array(3*nv);for(let i=0;i<nv;i++){pos[3*i]=ox+q[3*i]*0.01;pos[3*i+1]=oy+q[3*i+1]*0.01;pos[3*i+2]=oz+q[3*i+2]*0.01;}
+  const ib=buf.buffer.slice(20+6*nv),ind=nv>=65536?new Uint32Array(ib,0,3*nt):new Uint16Array(ib,0,3*nt);
+  let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setIndex(new THREE.BufferAttribute(ind,1));
+  g=g.toNonIndexed(); g.computeVertexNormals();   // non-indexed: flat facets, as from the STL
   const pivot=new THREE.Vector3(); parent.getWorldPosition(pivot);
   g.translate(-pivot.x,-pivot.y,-pivot.z);
   const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color,roughness:0.6,metalness:metal}));

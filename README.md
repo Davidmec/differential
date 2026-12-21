@@ -10,7 +10,8 @@ hold the carrier and the outputs turn in opposite directions.
 ![Exploded view](docs/exploded.png)
 
 Interactive 3D viewer (orbit, explode, working drive animation; download and
-open in a browser, works offline): [`docs/viewer.html`](docs/viewer.html).
+open in a browser, works offline; GitHub shows it only as source):
+[`docs/viewer.html`](docs/viewer.html).
 
 Model: `differential.scad` (OpenSCAD + BOSL2). Set `part` to render one part,
 `plate` / `plate_stand` for the print plates, or `assembly` / `exploded` to view it.

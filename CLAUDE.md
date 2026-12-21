@@ -200,11 +200,18 @@ python tools/make_viewer.py "$TEMP/diff_view" --parts side_a,side_b
 - The Claude browser pane blocks file URLs: serve the folder with
   `python -m http.server 8767 --directory <dir>` (the `differential` config in
   `tesseract/.claude/launch.json`) and open `http://localhost:8767/view.html`.
+- Parts are embedded as compact meshes (`compact_mesh()`: shared vertices,
+  uint16 coords on a 0.01 mm grid), decoded in the template: 1.5 MB instead
+  of 5.9 MB with STLs. The Claude app's file preview would not open the 5.9 MB
+  page; the 1.6 MB one works (user confirmed). `OPENSCAD` env var overrides
+  the Windows OpenSCAD path.
 - `docs/` (user asked for them in the repo): `assembly.png`, `exploded.png`
   (3200x2000 screenshots of the viewer, panel hidden) and `viewer.html` (the
-  viewer with three.js inlined so it works offline). Rebuild them after design
-  changes: make the viewer, inline the three 0.128.0 scripts in place of the
-  jsdelivr tags, screenshot `?still&stop` and `?still&stop&explode=100`.
+  viewer with three.js inlined so it works offline and in the app preview).
+  Rebuild them after design changes:
+  `python tools/make_viewer.py <dir> --three <unpacked three@0.128.0 npm package>`
+  (`npm pack three@0.128.0` and untar), copy `view.html` to `docs/viewer.html`,
+  screenshot `?still&stop` and `?still&stop&explode=100`.
 - The control panel collapses to its title bar (Hide/Controls button or the H key).
 - URL options: `?hide` (start collapsed), `?still`, `&stop`, `&bias=<-100..100>`, `&sun=`, `&el=`, `&lock`,
   `&explode=<0-100>`, `&anim`.
