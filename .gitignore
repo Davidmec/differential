@@ -2,6 +2,7 @@
 *.stl
 *.zip
 *.xlsx
+*.pdf
 view.html
 diff_view/
 
