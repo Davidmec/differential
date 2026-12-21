@@ -49,7 +49,7 @@ plates, `assembly`, `exploded`). STLs are exported only on request.
   (`drive_collar()` parts `stop_collar_a/b`) clamp on each output rod against
   the axle post's inner face, so neither rod+sleeve can be pulled outward. To
   fit them the axle posts moved out (`axle_post_x` = max of the overhang rule
-  and room for the collar): base 152.6 wide, rods overhang ~34 mm. 25 screws.
+  and room for the collar): base 152.6 wide, rods overhang ~34 mm. 25 screws then (13 now, see Hardware).
   Remaining known overhang: hex-socket chamfer slivers only.
 - **Drive:** the drive shaft runs along -Y (perpendicular to the axles). It is
   an 8 x 100 mm aluminium rod at full length in two printed bushing posts. The
@@ -107,8 +107,19 @@ plates, `assembly`, `exploded`). STLs are exported only on request.
   perpendicular to the pitch cone, fixed by the tooth counts.
 - Horizontal holes (the M2 pinch bolts in every clamp hub) are BOSL2
   `teardrop()`s, point up in print orientation.
-- Hardware: 22x M2x10 only (user rule: one bolt length per project). Pilot
-  1.7, clearance 2.4, head counterbore 4.4. No ball bearings: the rods don't fit
+- Hardware: 13x M2x10 only (user rule: one bolt length per project): 4 in
+  the cross-pin caps, 9 pinch bolts. Clearance 2.4, head counterbore 4.4.
+  Receiving holes (`pilot_hole()`, and the pinch-bolt teardrops) taper
+  `pilot_mouth` 1.9 -> `pilot_tip` 1.6 with a 0.4 mm 45 deg lead-in (user
+  asked, for alignment and tapping).
+- Caps (user asked): the six stand caps have no screws; each has two 3 mm
+  pegs (`cap_peg()`, 3 mm long, chamfered tip) into `peg_hole()`s in the post
+  tops at the old screw positions (`cap_peg_y`, `post_peg_x`, `axle_peg_y`),
+  `peg_fit` 0.15 snug. Only the cross-pin caps on the carrier are screwed.
+  The cross-pin caps have no pegs: the pin in the two groove halves locates
+  them across, and there is no room for a peg with 1.2 mm walls between the
+  screws, the groove and the boss edges. Risk to watch: cap A takes the
+  ring's vertical mesh load in one crank direction and only the pegs hold it. No ball bearings: the rods don't fit
   the user's 8x16x5 bearings, so all bearings are printed.
 - `placed(name)` puts each part in its assembled position. `assembly()` and the
   viewer both use it, so they always agree.

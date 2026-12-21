@@ -20,15 +20,17 @@ Model: `differential.scad` (OpenSCAD + BOSL2). Set `part` to render one part,
 ### Screws
 
 All screws are the same size: **M2 x 10 mm**, self-tapping into printed pilot holes.
+The pilot holes taper (1.9 mm at the mouth to 1.6 mm at the bottom) and start
+with a small 45 deg lead-in, so the screw finds the hole and cuts straight.
 
 | Qty | Where |
 |----:|-------|
 | 4   | Cross-pin caps on the carrier (2 per cap) |
-| 4   | Upright bearing caps A and B (2 per cap) |
-| 4   | Drive-shaft post caps, front and rear (2 per cap) |
-| 4   | Output-axle post caps A and B (2 per cap) |
 | 9   | Pinch bolts: pinion hub, hand wheel, drive collar, 2 output-rod stop collars, axle sleeve A, axle sleeve B, output wheel A, output wheel B |
-| **25** | **Total M2 x 10** |
+| **13** | **Total M2 x 10** |
+
+The six stand caps (uprights, drive posts, axle posts) have no screws: each
+sits on two 3 mm alignment pegs that push snugly into holes in the post tops.
 
 ### Shafts
 
@@ -100,7 +102,8 @@ floating spacer tube, so the carrier prints flat on its ring back.)
    and tighten the sleeve and wheel pinch bolts. Slide a stop collar onto each
    output rod before laying it in its post, push it against the post's inner
    face and tighten it: it stops the rod and sleeve being pulled outward.
-6. Screw on all the bearing caps (2 screws each).
+6. Press the six stand caps onto their pegs (the cross-pin caps are the only
+   screwed caps).
 
 ## 3D viewer
 

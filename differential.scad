@@ -118,6 +118,18 @@ screw_len     = 10;
 m2_pilot      = 1.7;   // self-tapping pilot hole
 m2_free       = 2.4;
 m2_head_d     = 4.4;
+// Receiving (threaded) holes taper from the mouth to the bottom and start with a
+// 45 deg lead-in, so the screw finds the hole and starts cutting straight.
+pilot_mouth   = m2_pilot + 0.2;   // 1.9 at the mouth...
+pilot_tip     = m2_pilot - 0.1;   // ...1.6 at the bottom
+pilot_lead    = 0.4;              // 45 deg lead-in chamfer depth
+
+/* [Cap alignment pegs] */
+// Every cap sits on two pegs. Only the cross-pin caps on the carrier are
+// screwed; the stand caps (uprights, posts) are held by the pegs alone.
+peg_d         = 3;
+peg_len       = 3;     // peg length below the cap's bottom face
+peg_fit       = 0.15;  // hole = peg_d + peg_fit: snug, since the stand caps have no screws
 
 $fa = 1; $fs = 0.4;
 eps = 0.01;
@@ -161,6 +173,18 @@ echo(str("Pitch radii: side ", side_r, ", spider ", spider_r, ", ring ", ring_r,
          "; visible drive shaft between posts ", (post_f_y - post_t) - (post_r_y + post_t)));
 
 // ---------- helpers ----------
+// Threaded pilot hole, mouth at z=0, going down -Z
+module pilot_hole(depth) {
+    up(eps) cyl(d1=pilot_tip, d2=pilot_mouth, h=depth + eps, anchor=TOP);
+    up(eps) cyl(d1=pilot_mouth, d2=pilot_mouth + 2*(pilot_lead + eps), h=pilot_lead + eps, anchor=TOP);
+}
+// Alignment peg hanging down from a cap face at z=0, and its hole (mouth at z=0)
+module cap_peg() { up(eps) cyl(d=peg_d, h=peg_len + eps, anchor=TOP, chamfer1=0.4); }
+module peg_hole() {
+    up(eps) cyl(d=peg_d + peg_fit, h=peg_len + 0.5 + eps, anchor=TOP);
+    up(eps) cyl(d1=peg_d + peg_fit, d2=peg_d + peg_fit + 2*(0.4 + eps), h=0.4 + eps, anchor=TOP);
+}
+
 module hex_prism(af, h) {
     linear_extrude(h) hexagon(id=af);
 }
@@ -309,8 +333,8 @@ module carrier_body() {
         // cross-pin groove (the caps hold the other half)
         yrot(90) cyl(d=pin_groove, h=pin_slot, anchor=CENTER);
         // pin cap screws
-        for (mx = [-1, 1], my = [-1, 1]) translate([mx * pin_scr[0], my * pin_scr[1], -eps])
-            cyl(d=m2_pilot, h=screw_len - 3, anchor=BOTTOM);
+        for (mx = [-1, 1], my = [-1, 1]) translate([mx * pin_scr[0], my * pin_scr[1], 0])
+            mirror([0, 0, 1]) pilot_hole(screw_len - 3);
         // lightening pocket in the outer face of each boss: between the screws,
         // under the pin groove. The carrier prints open
         // face up, so its "ceiling" is the pin side: mirror the 45 deg slope.
@@ -419,7 +443,9 @@ module clamp_cuts(closed="none") {
     translate([bx, 0, clamp_len/2]) {
         teardrop(d=m2_free, l=8, anchor=BACK);         // clearance side, 4 mm to the slit...
         fwd(4) teardrop(d=m2_head_d, l=10, anchor=BACK);
-        teardrop(d=m2_pilot, l=screw_len - 3, anchor=FRONT); // ...6 mm threaded
+        // ...6 mm threaded: tapered, with a lead-in at the slit face
+        teardrop(d1=pilot_mouth, d2=pilot_tip, l=screw_len - 3, anchor=FRONT);
+        back(0.6 - eps) teardrop(d1=pilot_mouth + 2*pilot_lead, d2=pilot_mouth, l=pilot_lead + eps, anchor=FRONT);
     }
 }
 
@@ -509,8 +535,8 @@ module drive_rod() { cyl(d=rod_d, h=rod_len, anchor=BOTTOM, chamfer=0.3); }
 // ---------- stand ----------
 up_y0 = -(hub_d/2 + 14);
 up_y1 = -up_y0;
-cap_screw_y = [-(hub_d/2 + clr + 3.5), hub_d/2 + clr + 3.5];
-post_screw_x = [-(rod_bush/2 + 3.5), rod_bush/2 + 3.5];
+cap_peg_y = [-(hub_d/2 + clr + 3.5), hub_d/2 + clr + 3.5];
+post_peg_x = [-(rod_bush/2 + 3.5), rod_bush/2 + 3.5];
 post_ys = [post_f_y - post_t, post_r_y];      // front edge (min Y) of each post
 // output axle posts (on +X and -X): rod from axle_rod_in to axle_rod_in + rod_len
 axle_rod_out = axle_rod_in + rod_len;          // = output wheel outer face
@@ -521,8 +547,7 @@ axle_rod_out = axle_rod_in + rod_len;          // = output wheel outer face
 stop_x0      = hub_end + 0.5 + clamp_len + 0.5;                    // stop collar inner end (|x|)
 axle_post_x  = max(axle_rod_out - shaft_overhang - base_edge - post_t/2,
                    stop_x0 + clamp_len + 0.5 + post_t/2);
-axle_screw_y = post_screw_x;
-cap_cbore = cap_h - (screw_len - 6) - 0.2;   // counterbore depth: 4 mm shank in the cap, 6 in the post
+axle_peg_y = post_peg_x;
 
 // bushing post block in assembly coords (y0 = its min-Y face)
 module post_blank(y0, h0, h1) {
@@ -581,10 +606,10 @@ module base() {
             }
         }
         bearing_bores();
-        for (s = [-1, 1]) for (y = cap_screw_y)
-            translate([s * (up_in + upright_t/2), y, H + eps]) cyl(d=m2_pilot, h=screw_len, anchor=TOP);
-        for (y0 = post_ys, x = post_screw_x) translate([x, y0 + post_t/2, H + eps]) cyl(d=m2_pilot, h=screw_len, anchor=TOP);
-        for (xs = [-1, 1], y = axle_screw_y) translate([xs * axle_post_x, y, H + eps]) cyl(d=m2_pilot, h=screw_len, anchor=TOP);
+        // alignment peg holes for the caps
+        for (s = [-1, 1]) for (y = cap_peg_y) translate([s * (up_in + upright_t/2), y, H]) peg_hole();
+        for (y0 = post_ys, x = post_peg_x) translate([x, y0 + post_t/2, H]) peg_hole();
+        for (xs = [-1, 1], y = axle_peg_y) translate([xs * axle_post_x, y, H]) peg_hole();
         plate_windows();
         stand_pockets();
     }
@@ -665,14 +690,11 @@ module web_window(w, z0, z1, t) {
 // Bearing cap in assembly position on the +X upright
 module bearing_cap_assy(xs=1) {
     difference() {
-        mirror([xs < 0 ? 1 : 0, 0, 0]) upright_blank(H + 0.2, H + cap_h);
-        bearing_bores();
-        for (y = cap_screw_y) translate([xs * (up_in + upright_t/2), y, H + cap_h + eps]) {
-            cyl(d=m2_free, h=cap_h + 1, anchor=TOP);
-            cyl(d=m2_head_d, h=cap_cbore, anchor=TOP);
-            // 45 deg step to the shank hole (a ceiling when the cap prints top down)
-            down(cap_cbore - eps) cyl(d1=m2_free, d2=m2_head_d, h=(m2_head_d - m2_free)/2, anchor=TOP);
+        union() {
+            mirror([xs < 0 ? 1 : 0, 0, 0]) upright_blank(H + 0.2, H + cap_h);
+            for (y = cap_peg_y) translate([xs * (up_in + upright_t/2), y, H + 0.2]) cap_peg();
         }
+        bearing_bores();
     }
 }
 // print orientation: flat top on bed
@@ -684,14 +706,11 @@ module bearing_cap(xs=1) {
 module post_cap_assy(i) {
     y0 = post_ys[i];
     difference() {
-        post_blank(y0, H + 0.2, H + cap_h);
-        bearing_bores();
-        for (x = post_screw_x) translate([x, y0 + post_t/2, H + cap_h + eps]) {
-            cyl(d=m2_free, h=cap_h + 1, anchor=TOP);
-            cyl(d=m2_head_d, h=cap_cbore, anchor=TOP);
-            // 45 deg step to the shank hole (a ceiling when the cap prints top down)
-            down(cap_cbore - eps) cyl(d1=m2_free, d2=m2_head_d, h=(m2_head_d - m2_free)/2, anchor=TOP);
+        union() {
+            post_blank(y0, H + 0.2, H + cap_h);
+            for (x = post_peg_x) translate([x, y0 + post_t/2, H + 0.2]) cap_peg();
         }
+        bearing_bores();
     }
 }
 module post_cap() {
@@ -700,14 +719,11 @@ module post_cap() {
 // Output axle post cap in assembly position
 module axle_cap_assy(xs) {
     difference() {
-        axle_post_blank(xs, H + 0.2, H + cap_h);
-        bearing_bores();
-        for (y = axle_screw_y) translate([xs * axle_post_x, y, H + cap_h + eps]) {
-            cyl(d=m2_free, h=cap_h + 1, anchor=TOP);
-            cyl(d=m2_head_d, h=cap_cbore, anchor=TOP);
-            // 45 deg step to the shank hole (a ceiling when the cap prints top down)
-            down(cap_cbore - eps) cyl(d1=m2_free, d2=m2_head_d, h=(m2_head_d - m2_free)/2, anchor=TOP);
+        union() {
+            axle_post_blank(xs, H + 0.2, H + cap_h);
+            for (y = axle_peg_y) translate([xs * axle_post_x, y, H + 0.2]) cap_peg();
         }
+        bearing_bores();
     }
 }
 module axle_cap() {
