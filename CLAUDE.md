@@ -183,6 +183,11 @@ python tools/make_viewer.py "$TEMP/diff_view" --parts side_a,side_b
 - The Claude browser pane blocks file URLs: serve the folder with
   `python -m http.server 8767 --directory <dir>` (the `differential` config in
   `tesseract/.claude/launch.json`) and open `http://localhost:8767/view.html`.
+- `docs/` (user asked for them in the repo): `assembly.png`, `exploded.png`
+  (3200x2000 screenshots of the viewer, panel hidden) and `viewer.html` (the
+  viewer with three.js inlined so it works offline). Rebuild them after design
+  changes: make the viewer, inline the three 0.128.0 scripts in place of the
+  jsdelivr tags, screenshot `?still&stop` and `?still&stop&explode=100`.
 - The control panel collapses to its title bar (Hide/Controls button or the H key).
 - URL options: `?hide` (start collapsed), `?still`, `&stop`, `&bias=<-100..100>`, `&sun=`, `&el=`, `&lock`,
   `&explode=<0-100>`, `&anim`.

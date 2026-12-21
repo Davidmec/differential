@@ -5,6 +5,13 @@ designed for printing on a Bambu Lab P1S. Turn the hand wheel and both output
 wheels turn together; hold one output wheel and the other turns twice as fast;
 hold the carrier and the outputs turn in opposite directions.
 
+![Assembly](docs/assembly.png)
+
+![Exploded view](docs/exploded.png)
+
+Interactive 3D viewer (orbit, explode, working drive animation; download and
+open in a browser, works offline): [`docs/viewer.html`](docs/viewer.html).
+
 Model: `differential.scad` (OpenSCAD + BOSL2). Set `part` to render one part,
 `plate` / `plate_stand` for the print plates, or `assembly` / `exploded` to view it.
 
